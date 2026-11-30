@@ -550,6 +550,9 @@
 
 .production-discovery__results > .stats-panel--compact {
   display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-start;
   gap: 4px;
   padding: 7px 18px;
@@ -568,6 +571,17 @@
 
 .production-discovery__results > .stats-panel--compact .stats-panel__item:last-child {
   border-right: 0;
+}
+
+/* These shared labels must not depend on the optional concept-page CSS. */
+.production-discovery .stats-panel__item strong {
+  color: var(--production-text);
+  font-size: 0.85rem;
+}
+
+.production-discovery .stats-panel__item > span {
+  color: var(--production-muted);
+  font-size: 0.66rem;
 }
 
 .production-discovery__scope-note {
