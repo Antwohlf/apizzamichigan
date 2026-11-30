@@ -20,7 +20,7 @@ function useAnimatedCounter(target, duration = 1000) {
 
     const animate = (currentTime) => {
       const elapsed = currentTime - startTimeRef.current
-      const progress = Math.min(elapsed / duration, 1)
+      const progress = Math.max(0, Math.min(elapsed / duration, 1))
 
       // Ease out cubic for smooth deceleration
       const eased = 1 - Math.pow(1 - progress, 3)
@@ -176,7 +176,7 @@ function RatingStatCard({ avgRating, ratedCount, accent }) {
 
     const animate = (currentTime) => {
       const elapsed = currentTime - startTime
-      const progress = Math.min(elapsed / duration, 1)
+      const progress = Math.max(0, Math.min(elapsed / duration, 1))
       const eased = 1 - Math.pow(1 - progress, 3)
       setDisplayRating(eased * avgRating)
 
