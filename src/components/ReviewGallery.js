@@ -53,6 +53,7 @@ export default function ReviewGallery({ photos = [], placeName }) {
   const eventShieldRef = useRef(null)
   const openerRef = useRef(null)
   const closeButtonRef = useRef(null)
+  const imageRef = useRef(null)
   const normalizedPhotos = useMemo(() => {
     const entries = Array.isArray(photos) ? photos : []
     return entries
@@ -71,6 +72,7 @@ export default function ReviewGallery({ photos = [], placeName }) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [imageState, setImageState] = useState('idle')
   const activePhoto = normalizedPhotos[activeIndex]
+  const activePhotoSrc = activePhoto?.largeSrc
   const hasMultiplePhotos = normalizedPhotos.length > 1
   const visibleInlinePhotos = normalizedPhotos.slice(0, INLINE_THUMB_LIMIT)
   const hiddenInlineCount = Math.max(0, normalizedPhotos.length - visibleInlinePhotos.length)
@@ -170,12 +172,15 @@ export default function ReviewGallery({ photos = [], placeName }) {
   }, [isOpen])
 
   useEffect(() => {
-    if (!isOpen || !activePhoto) {
+    if (!isOpen || !activePhotoSrc) {
       setImageState('idle')
       return
     }
-    setImageState('loading')
-  }, [activePhoto, isOpen])
+    // Map refreshes can replace photo objects without changing the image.
+    // Cached images may also finish before this effect gets to run.
+    const image = imageRef.current
+    setImageState(image?.complete ? (image.naturalWidth > 0 ? 'loaded' : 'error') : 'loading')
+  }, [activePhotoSrc, isOpen])
 
   useEffect(() => {
     if (isOpen) return undefined
@@ -273,6 +278,7 @@ export default function ReviewGallery({ photos = [], placeName }) {
             </div>
           ) : null}
           <img
+            ref={imageRef}
             className={`review-lightbox__image${hasMultiplePhotos ? ' review-lightbox__image--with-controls' : ''}${imageState === 'loaded' ? ' review-lightbox__image--loaded' : ''}`}
             src={activePhoto.largeSrc}
             alt={captionText}
