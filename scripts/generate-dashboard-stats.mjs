@@ -213,6 +213,7 @@ async function fetchAllSupabase(table, selectFields) {
     const { data, error } = await supabase
       .from(table)
       .select(selectFields)
+      .order('id', { ascending: true })
       .range(offset, offset + pageSize - 1)
 
     if (error) throw error

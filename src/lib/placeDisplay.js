@@ -9,6 +9,9 @@ export const placeRating = place => {
 }
 
 export const placeLocation = place => {
-  const parts = [place?.address, place?.city, place?.state].filter(Boolean)
-  return [...new Set(parts)].join(' · ')
+  const normalize = value => String(value || '').trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const parts = [place?.address, place?.city, place?.state].map(value => String(value || '').trim()).filter(Boolean)
+  return parts.filter((part, index) => !parts.slice(0, index).some(previous =>
+    ` ${normalize(previous)} `.includes(` ${normalize(part)} `)
+  )).join(' · ')
 }

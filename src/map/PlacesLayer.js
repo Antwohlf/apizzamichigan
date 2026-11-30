@@ -125,15 +125,16 @@ const replacementPlaceCache = new Map()
 const reviewPhotoCache = new Map()
 let reviewPhotoTableAvailable = true
 
-async function loadReviewPhotos(placeId) {
-  const key = String(placeId || '')
-  if (!key || !reviewPhotoTableAvailable) return []
+async function loadReviewPhotos(placeId, site) {
+  const key = `${site}:${placeId}`
+  if (!placeId || !reviewPhotoTableAvailable) return []
   if (reviewPhotoCache.has(key)) return reviewPhotoCache.get(key)
 
   try {
     const { data, error } = await readSupabase(() => supabase
       .from('review-photos')
       .select('id, storage_path, sort_order')
+      .eq('entity_type', site)
       .eq('place_id', placeId)
       .order('sort_order', { ascending: true }))
     if (error) {
@@ -666,10 +667,10 @@ export function PlacesLayer({
     if (!activePlace) return undefined
     const placeId = String(activePlace.id)
     if (Array.isArray(activePlace.photos) && activePlace.photos.length) return undefined
-    if (popupPhotos[placeId] || reviewPhotoCache.has(placeId)) return undefined
+    if (popupPhotos[placeId]) return undefined
 
     let cancelled = false
-    loadReviewPhotos(placeId).then(photos => {
+    loadReviewPhotos(placeId, site).then(photos => {
       if (!cancelled) setPopupPhotos(previous => ({ ...previous, [placeId]: photos }))
     })
     return () => {
@@ -760,6 +761,7 @@ export function PlacesLayer({
   const createMarker = useCallback((initialPlace, markerKey, icon) => {
     const marker = L.marker([initialPlace.lat, initialPlace.lng], {
       title: initialPlace.name || `${site} place`,
+      alt: initialPlace.name || `${site} place`,
       icon,
       status: initialPlace.status || 'unvisited',
       place: initialPlace,

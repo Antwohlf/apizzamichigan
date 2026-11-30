@@ -1,19 +1,11 @@
 // src/App.js
 import React, { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react'
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom'
 
 import Sidebar from './Sidebar'
 import SuggestionForm from './SuggestionForm'
-import AdminForm from './AdminForm'
-import FrozenPizzaDirectory from './FrozenPizzaDirectory'
-import AdminSubmit from './AdminSubmit'
-import AdminReviewsPage from './admin/AdminReviewsPage'
 import { StatsPanel } from './sidebar/StatsPanel'
 import { MapPopupProvider, useMapPopup } from './map/useMapPopup'
-import DataDashboard from './pages/DataDashboard'
-import PlaceDetailPage from './pages/PlaceDetailPage'
-import DiscoveryConceptPage from './pages/DiscoveryConceptPage'
-import PublicSuggestionPage from './pages/PublicSuggestionPage'
 import { BugReportFab } from './components/bug-report/BugReportFab'
 import ProductionDiscoveryShell, { sortProductionPlaces } from './components/ProductionDiscoveryShell'
 
@@ -24,6 +16,7 @@ import { trackSiteSwitch } from './analytics'
 import { STATE_CENTROIDS } from './data/stateCentroids'
 import { getDistanceMiles } from './utils/geo'
 import './App.css'
+import './styles/place-detail.css'
 import { GlobalLoadingProvider, useGlobalLoading } from './hooks/useGlobalLoading'
 import { SelectedPlaceProvider } from './store/selectedPlace'
 import { useSelectedPlace } from './store/selectedPlace'
@@ -569,6 +562,16 @@ export async function fetchStateCounts(table, {
 }
 
 const MapView = lazy(() => import('./map'))
+// Keep secondary pages and admin tools out of every map visitor's download.
+const AdminForm = lazy(() => import('./AdminForm'))
+const AdminSubmit = lazy(() => import('./AdminSubmit'))
+const AdminReviewsPage = lazy(() => import('./admin/AdminReviewsPage'))
+const FrozenPizzaDirectory = lazy(() => import('./FrozenPizzaDirectory'))
+const DataDashboard = lazy(() => import('./pages/DataDashboard'))
+const PlaceDetailPage = lazy(() => import('./pages/PlaceDetailPage'))
+const DiscoveryConceptPage = lazy(() => import('./pages/DiscoveryConceptPage'))
+const PublicSuggestionPage = lazy(() => import('./pages/PublicSuggestionPage'))
+const DIRECTORY_FILTERS = { styles: [], prices: [] }
 
 const normalizeSearchText = value =>
   String(value ?? '')
@@ -1321,7 +1324,7 @@ const convertLegacyPhotos = photos =>
         }))
     : []
 
-async function fetchPhotoMap(placeIds = []) {
+export async function fetchPhotoMap(placeIds = [], entity = 'pizza') {
   if (!reviewPhotosTableAvailable) {
     return {}
   }
@@ -1333,6 +1336,7 @@ async function fetchPhotoMap(placeIds = []) {
     const { data, error } = await supabase
       .from(REVIEW_PHOTO_TABLE)
       .select('id, place_id, storage_path, sort_order')
+      .eq('entity_type', entity)
       .in('place_id', placeIds)
       .order('sort_order', { ascending: true })
 
@@ -1967,7 +1971,7 @@ function SiteContainer({ themeKey }) {
         const placeIds = rankedRows.slice(0, SEARCH_PHOTO_LIMIT).map(p => p.id).filter(Boolean)
         if (placeIds.length) {
           try {
-            photoMap = await fetchPhotoMap(placeIds)
+            photoMap = await fetchPhotoMap(placeIds, entity.entity)
           } catch (err) {
             console.warn('[App] Search photo fetch failed:', err)
           }
@@ -1998,7 +2002,7 @@ function SiteContainer({ themeKey }) {
       isMounted = false
       window.clearTimeout(debounceTimer)
     }
-  }, [searchQuery, searchRetryToken, themeKey, entity.defaultPlaceType, entityTable, normalizePlaceData, showAllMarkets, publicScopeStates])
+  }, [searchQuery, searchRetryToken, themeKey, entity.entity, entity.defaultPlaceType, entityTable, normalizePlaceData, showAllMarkets, publicScopeStates])
 
   // Handle Near Me toggle
   const handleNearMeToggle = useCallback(() => {
@@ -2314,8 +2318,10 @@ function SiteContainer({ themeKey }) {
   )
 
   const frozenNode = entity.features?.frozenDirectory === false
-    ? <div className="map-status" data-status="loading">{entity.frozenUnavailableMessage}</div>
-    : <FrozenPizzaDirectory filters={filters} theme={theme} themeKey={themeKey} />
+    ? <div className="production-discovery__empty"><strong>{entity.frozenUnavailableMessage}</strong><button type="button" onClick={() => setView('map')}>Explore the taco map</button></div>
+    : <Suspense fallback={<div className="map-status" role="status">Loading frozen pizzas…</div>}>
+        <FrozenPizzaDirectory filters={DIRECTORY_FILTERS} theme={theme} themeKey={themeKey} />
+      </Suspense>
 
   return (
     <div className="app-shell" style={themeStyles}>
@@ -2332,6 +2338,10 @@ function SiteContainer({ themeKey }) {
         places={mapVisiblePlaces}
         hasMapAggregates={filteredDisplayAggregates.some(aggregate => aggregate.count > 0)}
         searchActive={Boolean(searchQuery.trim()) || nearMeActive}
+        nearMeActive={nearMeActive}
+        searchLoading={searchLoading}
+        searchError={searchError}
+        onSearchRetry={() => setSearchRetryToken(value => value + 1)}
         selectedPlace={selectedPlace}
         onPlaceClick={handlePlaceClick}
         onPicksToggle={setShowAnthonysPicks}
@@ -2392,6 +2402,7 @@ export default function App() {
     <SelectedPlaceProvider>
       <GlobalLoadingProvider>
         <Router>
+          <Suspense fallback={<main className="place-detail-state" role="status">Loading page…</main>}>
           <Routes>
             <Route path="/" element={<ThemedRoute themeKey={ThemeKeys.PIZZA} />} />
             <Route path="/tacos" element={<ThemedRoute themeKey={ThemeKeys.TACO} />} />
@@ -2412,7 +2423,9 @@ export default function App() {
                 </div>
               }
             />
+            <Route path="*" element={<main className="place-detail-state"><h1>Page not found</h1><p>This link may be out of date. Choose a map to keep exploring.</p><p><Link to="/">Pizza map</Link> · <Link to="/tacos">Taco map</Link></p></main>} />
           </Routes>
+          </Suspense>
         </Router>
       </GlobalLoadingProvider>
     </SelectedPlaceProvider>

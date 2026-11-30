@@ -4,6 +4,21 @@
   overflow-wrap: anywhere;
 }
 
+.frozen-directory__sort-button {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+}
+
+.frozen-directory__sort-button:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
 .frozen-directory__sort,
 .frozen-directory__cards {
   display: none;

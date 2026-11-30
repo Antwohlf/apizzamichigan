@@ -115,12 +115,27 @@ export default function PlaceDetailPage({ themeKey = ThemeKeys.PIZZA }) {
   const [replacementPlace, setReplacementPlace] = useState(null)
   const [photos, setPhotos] = useState([])
   const [state, setState] = useState('loading')
-  const [returnPath] = useState(() => mapReturnPath(readMapReturnState(), entity.publicRoute))
+  const [retryToken, setRetryToken] = useState(0)
+  const [returnPath] = useState(() => {
+    const saved = readMapReturnState()
+    return mapReturnPath(saved?.pathname === entity.publicRoute ? saved : null, entity.publicRoute)
+  })
+  const themeStyles = {
+    '--app-bg': theme.palette.bg,
+    '--app-card': theme.palette.card,
+    '--app-text': theme.palette.text,
+    '--app-text-muted': theme.palette.mutedText,
+    '--app-border': theme.palette.border,
+    '--app-accent': theme.palette.accent,
+    '--detail-accent': theme.palette.accent,
+  }
 
   useEffect(() => {
     let active = true
     async function load() {
       setState('loading')
+      setPhotos([])
+      setReplacementPlace(null)
       const placeSelect = isLegacyPublicSchema(supabase.from, table)
         ? publicPlaceLegacyDetailSelectForTable(table)
         : publicPlaceDetailSelectForTable(table)
@@ -145,11 +160,13 @@ export default function PlaceDetailPage({ themeKey = ThemeKeys.PIZZA }) {
       const { data, error } = placeResult
       if (!active) return
       if (error || !data) {
-        setState('error')
+        setState(error ? 'error' : 'missing')
         return
       }
       setPlace(data)
-      setReplacementPlace(null)
+      // Restaurant information is useful immediately; photos and successor
+      // metadata should never hold it behind a loading screen.
+      setState('ready')
 
       const replacementId = data.lifecycle_replaced_by_id || data.lifecycleReplacedById
       const replacementRequest = replacementId
@@ -164,6 +181,7 @@ export default function PlaceDetailPage({ themeKey = ThemeKeys.PIZZA }) {
         readOptionalDetailData(() => supabase
           .from('review-photos')
           .select('id, storage_path, sort_order')
+          .eq('entity_type', entity.entity)
           .eq('place_id', id)
           .order('sort_order', { ascending: true }), 'photo'),
         replacementRequest,
@@ -175,12 +193,11 @@ export default function PlaceDetailPage({ themeKey = ThemeKeys.PIZZA }) {
         publicUrl: photoUrl(photo.storage_path),
         sortOrder: photo.sort_order,
       })).filter(photo => photo.publicUrl))
-      setState('ready')
     }
 
     load().catch(() => active && setState('error'))
     return () => { active = false }
-  }, [id, table, themeKey])
+  }, [entity.entity, id, table, themeKey, retryToken])
 
   useEffect(() => {
     if (state !== 'ready' || !place) return undefined
@@ -193,7 +210,7 @@ export default function PlaceDetailPage({ themeKey = ThemeKeys.PIZZA }) {
 
   if (state === 'loading') {
     return (
-      <main className="place-detail-state place-detail-state--loading" aria-busy="true">
+      <main className="place-detail-state place-detail-state--loading" style={themeStyles} aria-busy="true">
         <div className="place-detail-skeleton" role="status" aria-live="polite">
           <span className="place-detail-skeleton__eyebrow">{theme.brandName}</span>
           <span className="place-detail-skeleton__title" />
@@ -204,10 +221,11 @@ export default function PlaceDetailPage({ themeKey = ThemeKeys.PIZZA }) {
       </main>
     )
   }
-  if (state === 'error' || !place) {
+  if (state === 'error' || state === 'missing' || !place) {
     return (
-      <main className="place-detail-state">
-        <h1>Place not found</h1>
+      <main className="place-detail-state" style={themeStyles}>
+        <h1>{state === 'error' ? 'Couldn’t load this place' : 'Place not found'}</h1>
+        {state === 'error' ? <><p>Check your connection and try again.</p><button className="place-detail__action" type="button" onClick={() => setRetryToken(value => value + 1)}>Try again</button></> : null}
         <Link to={entity.publicRoute}>Back to the map</Link>
       </main>
     )
@@ -234,7 +252,7 @@ export default function PlaceDetailPage({ themeKey = ThemeKeys.PIZZA }) {
   const hoursEntries = formatHoursEntries(place.hours)
 
   return (
-    <main className="place-detail" style={{ '--detail-accent': theme.palette.accent }}>
+    <main className="place-detail" style={themeStyles}>
       <header className="place-detail__header">
         <Link className="place-detail__back" to={returnPath}>Back to map</Link>
         <span className="place-detail__eyebrow">{theme.brandName}</span>

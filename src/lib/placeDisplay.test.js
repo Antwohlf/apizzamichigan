@@ -17,3 +17,8 @@ describe('place display helpers', () => {
     expect(placeLocation({ address: 'Detroit', city: 'Detroit', state: 'MI' })).toBe('Detroit · MI')
   })
 })
+
+test('does not repeat city and state already included in a full address', () => {
+  expect(placeLocation({ address: '123 Main St, Ann Arbor, MI 48104', city: 'Ann Arbor', state: 'MI' })).toBe('123 Main St, Ann Arbor, MI 48104')
+  expect(placeLocation({ address: '123 Miami St', city: 'Detroit', state: 'MI' })).toBe('123 Miami St · Detroit · MI')
+})

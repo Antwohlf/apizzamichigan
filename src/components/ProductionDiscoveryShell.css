@@ -449,7 +449,7 @@
   min-width: 166px;
   position: absolute;
   top: calc(100% + 7px);
-  left: 0;
+  right: 0;
   z-index: 1200;
   display: grid;
   padding: 5px;
@@ -535,7 +535,7 @@
   text-transform: uppercase;
 }
 
-.production-discovery__summary h1 {
+.production-discovery__summary h2 {
   margin: 0;
   font-size: 1.2rem;
   line-height: 1.1;
@@ -698,6 +698,27 @@
 
 .production-result__meta b {
   color: #f7d873;
+}
+
+.production-discovery--taco .production-result__meta b {
+  color: #80521c;
+}
+
+.production-discovery--taco .production-discovery__summary > div > span {
+  color: #387344;
+}
+
+.production-discovery__sort-menu button:focus-visible {
+  outline: 2px solid var(--production-orange);
+  outline-offset: -2px;
+}
+
+/* On narrow phones the Sort button wraps to the start of the next row. */
+@media (max-width: 380px) {
+  .production-discovery__sort-menu {
+    left: 0;
+    right: auto;
+  }
 }
 
 .production-result__address {

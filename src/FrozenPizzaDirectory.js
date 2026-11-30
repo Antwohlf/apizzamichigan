@@ -175,7 +175,7 @@ export default function FrozenPizzaDirectory({ filters, theme, themeKey = DEFAUL
               return (
                 <th
                   key={h}
-                  onClick={() => isSortable && requestSort(h)}
+                  aria-sort={isSortable ? (isSorted ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
                   style={{
                     textAlign: h === 'Price' || h === 'Rating' ? 'center' : 'left',
                     padding: '.5rem',
@@ -185,12 +185,7 @@ export default function FrozenPizzaDirectory({ filters, theme, themeKey = DEFAUL
                     userSelect: 'none'
                   }}
                 >
-                  <span>{h}</span>
-                  {isSorted && (
-                    <span style={{ marginLeft: '0.25rem', fontSize: '0.75rem', color: theme.palette.accent }}>
-                      {arrow}
-                    </span>
-                  )}
+                  {isSortable ? <button type="button" className="frozen-directory__sort-button" onClick={() => requestSort(h)}>{h}<span aria-hidden="true"> {arrow}</span></button> : h}
                 </th>
               )
             })}
