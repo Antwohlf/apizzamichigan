@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T16:32:13.418Z",
+  "generatedAt": "2026-11-30T19:01:01.720Z",
   "source": "supabase",
   "pizza": {
     "total": 179630,
@@ -516,8 +516,8 @@
       "IN": 7,
       "KR": 4
     },
-    "visited": 4452,
-    "unvisited": 47688,
+    "visited": 39,
+    "unvisited": 52101,
     "golden": 9,
     "avgRating": 6.458333333333333,
     "ratedCount": 48,
@@ -558,7 +558,7 @@
     "withRating": 48,
     "withPrice": 8484,
     "withStyle": 10425,
-    "visitedOrGolden": 4461,
+    "visitedOrGolden": 48,
     "withAllFields": 41
   }
 }
