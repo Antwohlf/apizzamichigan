@@ -105,9 +105,10 @@ export function summaryStateCounts(rows, {
     if (excludeHistorical && row.lifecycle_status !== null) return
     if (requireRating && row.rating === null) return
     if (hasMinimum && (row.rating === null || row.rating < Number(minimumRating))) return
+    const editorialStatus = row.status?.trim() ? row.status : 'unvisited'
     if (statuses && !statuses.some(status => caseInsensitiveStatuses
-      ? row.status !== null && row.status.toLowerCase().startsWith(String(status).trim().toLowerCase())
-      : row.status === status)) return
+      ? editorialStatus.toLowerCase().startsWith(String(status).trim().toLowerCase())
+      : editorialStatus === status)) return
     const state = row.state?.trim().toUpperCase() || 'Unknown'
     counts[state] = (counts[state] || 0) + row.place_count
   })
@@ -122,7 +123,7 @@ export function summaryStats(rows, states = []) {
   rows.forEach(row => {
     if (scope && !scope.has(row.state)) return
     const status = row.status?.toLowerCase() || ''
-    if (status === 'unvisited') unvisited += row.place_count
+    if (!status.trim() || status === 'unvisited') unvisited += row.place_count
     if ((status.startsWith('visited') || status.startsWith('golden')) && row.rating !== null) {
       tried += row.place_count
       ratingTotal += row.rating * row.place_count

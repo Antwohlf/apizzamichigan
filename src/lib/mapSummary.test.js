@@ -164,3 +164,9 @@ test('state totals compose scope, exact or prefix statuses, rating and lifecycle
   expect(summary.summaryStateCounts(rows, { minimumRating: 0 })).toEqual({ MI: 9, NY: 6 })
   expect(summary.summaryStateCounts(rows, { minimumRating: '' })).toEqual({ MI: 14, NY: 6, Unknown: 1 })
 })
+
+test('newly discovered places without editorial status remain in unvisited counts and filters', () => {
+  const rows = [row({ status: null, place_count: 12341 }), row({ status: 'unvisited', place_count: 7 }), row({ status: 'visited', rating: 8, place_count: 1 })]
+  expect(summary.summaryStats(rows)).toEqual({ tried: 1, unvisited: 12348, average: '8.0' })
+  expect(summary.summaryStateCounts(rows, { includeStatuses: ['unvisited'] })).toEqual({ MI: 12348 })
+})

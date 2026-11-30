@@ -121,6 +121,10 @@ export default function ProductionDiscoveryShell({
   places,
   hasMapAggregates,
   searchActive,
+  nearMeActive,
+  searchLoading,
+  searchError,
+  onSearchRetry,
   selectedPlace,
   onPlaceClick,
   onPicksToggle,
@@ -148,8 +152,10 @@ export default function ProductionDiscoveryShell({
   const [mobilePanel, setMobilePanel] = useState('map')
   const isMobile = useMobileLayout()
   const showResultsList = !isMobile || mobilePanel === 'list'
-  const [visibleLimit, setVisibleLimit] = useState(250)
+  const [visibleLimit, setVisibleLimit] = useState(40)
   const suggestionCloseRef = useRef(null)
+  const sortButtonRef = useRef(null)
+  const sortMenuRef = useRef(null)
   const searchRef = useRef(null)
   const [focusSearch, setFocusSearch] = useState(false)
   const iconPath = isPizza ? '/pizza-icon.svg' : '/taco-icon.svg'
@@ -158,6 +164,55 @@ export default function ProductionDiscoveryShell({
     : (Array.isArray(places) ? places : []), [places, sortMode, showResultsList])
   const visiblePlaces = showResultsList ? scopedPlaces.slice(0, visibleLimit) : []
   const title = theme.brandName
+  const resultsLoading = searchActive ? searchLoading : mapLoading
+  const resultsError = searchActive ? searchError : mapError
+
+  useEffect(() => {
+    // Leaflet needs a visible viewport to center and load nearby places.
+    // On phones Near Me is launched from the list, where the map is hidden.
+    if (nearMeActive) setMobilePanel('map')
+  }, [nearMeActive])
+
+  useEffect(() => {
+    setVisibleLimit(40)
+  }, [places, sortMode])
+
+  useEffect(() => {
+    if (!sortOpen) return undefined
+    const menu = sortMenuRef.current
+    ;(menu?.querySelector('[aria-checked="true"]') || menu?.querySelector('button'))?.focus()
+    const closeOutside = event => {
+      if (!menu?.contains(event.target) && !sortButtonRef.current?.contains(event.target)) setSortOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    return () => document.removeEventListener('pointerdown', closeOutside)
+  }, [sortOpen])
+
+  const handleSortKeyDown = event => {
+    if (!sortOpen && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+      event.preventDefault()
+      setSortOpen(true)
+      return
+    }
+    if (!sortOpen) return
+    const options = Array.from(sortMenuRef.current?.querySelectorAll('button') || [])
+    const current = options.indexOf(document.activeElement)
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      setSortOpen(false)
+      sortButtonRef.current?.focus()
+    } else if (event.key === 'Tab') {
+      // Return to the trigger before the browser advances to the next control.
+      sortButtonRef.current?.focus()
+      setSortOpen(false)
+    } else if (['Home', 'End', 'ArrowDown', 'ArrowUp'].includes(event.key)) {
+      event.preventDefault()
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1
+        : (current + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length
+      options[next]?.focus()
+    }
+  }
 
   const handlePlaceSelect = useCallback(place => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -331,8 +386,9 @@ export default function ProductionDiscoveryShell({
                 <Star size={15} fill={showPicks ? 'currentColor' : 'none'} aria-hidden="true" />
                 {picksLabel}
               </button>
-              <div className="production-discovery__sort">
+              <div className="production-discovery__sort" onKeyDown={handleSortKeyDown}>
                 <button
+                  ref={sortButtonRef}
                   type="button"
                   className={`production-discovery__tool${sortOpen ? ' is-active' : ''}`}
                   onClick={() => setSortOpen(open => !open)}
@@ -343,17 +399,19 @@ export default function ProductionDiscoveryShell({
                   Sort
                 </button>
                 {sortOpen ? (
-                  <div className="production-discovery__sort-menu" role="menu" aria-label="Sort places">
+                  <div ref={sortMenuRef} className="production-discovery__sort-menu" role="menu" aria-label="Sort places">
                     {SORT_OPTIONS.map(option => (
                       <button
                         type="button"
                         key={option.value}
                         role="menuitemradio"
+                        tabIndex={-1}
                         aria-checked={sortMode === option.value}
                         className={sortMode === option.value ? 'is-selected' : ''}
                         onClick={() => {
                           onSortChange(option.value)
                           setSortOpen(false)
+                          sortButtonRef.current?.focus()
                         }}
                       >
                         {option.label}
@@ -369,12 +427,12 @@ export default function ProductionDiscoveryShell({
             <div className="production-discovery__summary">
               <div>
                 <span>{entity === 'pizza' ? 'Pizza worth knowing' : 'Tacos worth knowing'}</span>
-                <h1>{entity === 'pizza' ? 'Explore the map' : 'Explore the map'}</h1>
+                <h2>Explore the map</h2>
               </div>
               <strong>
                 {scopedPlaces.length
                   ? `${scopedPlaces.length}${scopedPlaces.length >= 250 ? '+' : ''} places`
-                  : hasMapAggregates && !searchActive ? 'Map has places' : '0 places'}
+                  : resultsLoading ? 'Loading…' : resultsError ? 'Unavailable' : hasMapAggregates && !searchActive ? 'Zoom in to browse' : '0 places'}
               </strong>
             </div>
             {statsPanel}
@@ -391,19 +449,23 @@ export default function ProductionDiscoveryShell({
                   picksLabel={picksLabel}
                   isPick={isPickForPlace ? Boolean(isPickForPlace(place)) : (placeRating(place) ?? -1) >= 8}
                 />
-              )) : (
+              )) : resultsLoading ? (
+                <div className="production-discovery__empty" role="status"><strong>Finding places…</strong><span>You can keep exploring the map.</span></div>
+              ) : resultsError ? (
+                <div className="production-discovery__empty" role="status"><strong>Places couldn’t load</strong><span>Check your connection and try again.</span><button type="button" onClick={searchActive ? onSearchRetry : onMapRetry}>Try again</button></div>
+              ) : (
                 <div className="production-discovery__empty">
                   <ListFilter size={22} aria-hidden="true" />
                   <strong>{hasMapAggregates && !searchActive ? (onSearchArea ? 'Search this map area' : 'Choose an area to browse') : 'No places match this view'}</strong>
                   <span>{hasMapAggregates && !searchActive
-                    ? (onSearchArea ? 'Places are grouped on the map. Search this area to browse them.' : 'Places are grouped on the map. Open the map and zoom into an area to browse them.')
+                    ? (onSearchArea ? 'Places are grouped on the map. Search this area to browse them.' : isMobile ? 'Open the map and zoom into an area to browse places.' : 'Select a group on the map or search for a place or city above.')
                     : 'Try changing your search or filters.'}</span>
                   {hasMapAggregates && !searchActive && onSearchArea ? (
                     <button type="button" onClick={onSearchArea}>
                       <Search size={15} aria-hidden="true" />
                       Search this area
                     </button>
-                  ) : hasMapAggregates && !searchActive ? (
+                  ) : hasMapAggregates && !searchActive && isMobile ? (
                     <button type="button" onClick={() => setMobilePanel('map')}>
                       <MapIcon size={15} aria-hidden="true" />
                       Open map
@@ -416,7 +478,7 @@ export default function ProductionDiscoveryShell({
               <button
                 type="button"
                 className="production-discovery__show-more"
-                onClick={() => setVisibleLimit(limit => limit + 250)}
+                onClick={() => setVisibleLimit(limit => limit + 40)}
               >
                 Show more places ({scopedPlaces.length - visiblePlaces.length} remaining)
               </button>

@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App, {
   compareSearchResults,
+  fetchPhotoMap,
   fetchPlacesForState,
   placeSearchRank,
   dedupeSearchRows,
@@ -123,6 +124,15 @@ describe('App routing themes', () => {
     await screen.findByRole('heading', { name: /a pizza michigan/i })
 
     expect(window.location.search).toBe('?q=Anthony%27s+Pizza&style=Detroit%2CSicilian&price=%24%24&status=visited%2Cgolden&picks=1&history=1')
+  })
+
+  test('restaurant filters do not silently empty the frozen directory', async () => {
+    window.history.pushState({}, '', '/?style=Detroit&price=%24%24%24%24')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Frozen Pizzas' }))
+    expect(await screen.findByRole('heading', { name: 'Frozen Pizza Directory' })).toBeInTheDocument()
+    expect(screen.getAllByText('Mock Frozen Pizza').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Nothing matches your filters.')).not.toBeInTheDocument()
   })
 
   test('reads shareable style and price filters', () => {
@@ -1092,4 +1102,26 @@ describe('rankSearchRows', () => {
     expect(rows.map(row => row.id)).toEqual([2])
     expect(rows[0]._searchRank).toBeLessThan(99)
   })
+})
+
+test('photo lookups keep overlapping pizza and taco IDs separate', async () => {
+  const originalFrom = supabase.from
+  const photos = [
+    { id: 'pizza-photo', entity_type: 'pizza', place_id: 41, storage_path: 'pizza/41.webp' },
+    { id: 'taco-photo', entity_type: 'taco', place_id: 41, storage_path: 'taco/41.webp' },
+  ]
+  supabase.from = () => {
+    let rows = photos
+    const builder = {
+      select: () => builder,
+      eq: (key, value) => { rows = rows.filter(row => row[key] === value); return builder },
+      in: (key, values) => { rows = rows.filter(row => values.includes(row[key])); return builder },
+      order: () => Promise.resolve({ data: rows }),
+    }
+    return builder
+  }
+  try {
+    expect((await fetchPhotoMap([41], 'pizza'))[41].map(photo => photo.id)).toEqual(['pizza-photo'])
+    expect((await fetchPhotoMap([41], 'taco'))[41].map(photo => photo.id)).toEqual(['taco-photo'])
+  } finally { supabase.from = originalFrom }
 })

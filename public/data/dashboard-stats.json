@@ -1,44 +1,56 @@
 {
-  "generatedAt": "2026-07-18T09:38:26.773Z",
+  "generatedAt": "2026-11-30T16:32:13.418Z",
   "source": "supabase",
   "pizza": {
-    "total": 168724,
+    "total": 179630,
     "distribution": [
       [
-        "Traditional",
-        18158
-      ],
-      [
-        "Chicago",
-        664
-      ],
-      [
-        "Neapolitan",
-        646
+        "Standard Round",
+        33397
       ],
       [
         "New York",
-        624
+        2463
       ],
       [
-        "Detroit",
-        324
+        "Neapolitan",
+        1654
+      ],
+      [
+        "Chicago Deep Dish",
+        1600
       ],
       [
         "Sicilian",
-        109
+        919
+      ],
+      [
+        "Detroit",
+        712
+      ],
+      [
+        "Other",
+        679
       ],
       [
         "Tavern",
-        97
+        293
       ],
       [
         "Roman",
-        51
+        140
       ],
       [
         "California",
-        2
+        22
+      ],
+      [
+        "Grandma",
+        6
+      ],
+      [
+        "New Haven / Connecticut",
+        4
       ]
     ],
     "byState": [
@@ -47,8 +59,16 @@
         6404
       ],
       [
+        "NY",
+        5504
+      ],
+      [
         "CA",
-        4326
+        5193
+      ],
+      [
+        "TX",
+        3860
       ],
       [
         "LOM",
@@ -60,27 +80,19 @@
       ],
       [
         "ON",
-        3056
+        3083
       ],
       [
-        "TX",
-        2695
+        "MI",
+        3024
       ],
       [
-        "NY",
-        2671
+        "FL",
+        2542
       ],
       [
         "PA",
-        2319
-      ],
-      [
-        "BY",
-        2242
-      ],
-      [
-        "IDF",
-        2100
+        2404
       ]
     ],
     "byCity": [
@@ -109,16 +121,16 @@
         698
       ],
       [
+        "New York",
+        676
+      ],
+      [
         "EMR",
         592
       ],
       [
         "TUS",
         549
-      ],
-      [
-        "New York",
-        534
       ],
       [
         "ARA",
@@ -128,62 +140,51 @@
     "byPrice": [
       [
         "$",
-        7674
+        20976
       ],
       [
         "$$",
-        7765
+        31235
       ],
       [
         "$$$",
-        151
+        1219
+      ],
+      [
+        "$$$$",
+        34
       ]
     ],
     "byCountry": {
-      "US": 31600,
-      "NL": 5470,
-      "CA": 6983,
-      "VE": 9861,
-      "ES": 8474,
-      "EC": 5983,
-      "DE": 14222,
-      "PA": 637,
-      "SR": 2088,
-      "HN": 1575,
-      "PY": 1169,
-      "CL": 2551,
-      "CH": 2071,
-      "NI": 511,
-      "SV": 427,
-      "JP": 843,
-      "KR": 671,
-      "MX": 3019,
-      "BO": 1180,
-      "VN": 98,
-      "MY": 306,
-      "CR": 1101,
-      "EG": 37,
-      "GY": 1062,
-      "AU": 1129,
-      "NZ": 220,
-      "IT": 16955,
-      "AE": 88,
-      "TH": 303,
-      "TR": 343,
-      "PH": 847,
-      "ZA": 195,
-      "IN": 219,
+      "VE": 12526,
+      "US": 36854,
+      "NL": 5986,
+      "EC": 6526,
+      "PA": 730,
+      "SR": 2133,
+      "ES": 9078,
       "ID": 233,
+      "HN": 1771,
+      "IN": 219,
+      "CL": 2700,
+      "NI": 515,
+      "CH": 2107,
+      "BO": 1237,
+      "CR": 1302,
+      "GY": 1068,
+      "CA": 7050,
+      "MX": 3019,
+      "IT": 16955,
+      "DE": 14222,
+      "TH": 303,
       "FR": 13109,
-      "GB": 7257,
       "CN": 352,
+      "GB": 7257,
       "BE": 891,
       "AT": 2134,
       "SG": 303,
       "PT": 1435,
-      "AR": 2061,
       "SE": 2720,
-      "UY": 532,
       "NO": 600,
       "FI": 1481,
       "IE": 502,
@@ -194,133 +195,165 @@
       "HU": 875,
       "RO": 1026,
       "HR": 935,
-      "CO": 655,
+      "AR": 2061,
+      "CO": 666,
       "PE": 508,
+      "UY": 532,
       "BR": 420,
+      "PY": 1169,
       "GT": 64,
+      "TR": 343,
+      "SV": 886,
+      "PH": 847,
       "BH": 62,
       "LB": 80,
       "QA": 53,
+      "JP": 843,
+      "KR": 671,
+      "VN": 98,
+      "MY": 306,
+      "AE": 88,
+      "EG": 37,
+      "ZA": 195,
       "NG": 9,
-      "KE": 47
+      "KE": 47,
+      "AU": 1129,
+      "NZ": 220
     },
-    "visited": 110,
-    "unvisited": 168608,
-    "golden": 6,
-    "avgRating": 6.2844827586206895,
-    "ratedCount": 116,
+    "visited": 140,
+    "unvisited": 179481,
+    "golden": 9,
+    "avgRating": 6.128378378378378,
+    "ratedCount": 148,
     "topRatedCount": 9,
     "ratingDistribution": [
-      2,
-      11,
-      43,
-      50,
+      5,
+      15,
+      60,
+      59,
       9
     ],
     "bestRatedStyles": [
       [
-        "Chicago",
-        7,
-        6
-      ],
-      [
-        "New York",
-        6.678571428571429,
-        28
+        "Neapolitan",
+        6.571428571428571,
+        14
       ],
       [
         "Detroit",
-        6.625,
-        16
+        6.529411764705882,
+        17
       ],
       [
-        "Neapolitan",
-        6.583333333333333,
-        12
+        "New York",
+        6.232558139534884,
+        43
       ],
       [
         "Roman",
-        6.4,
-        5
+        6.142857142857143,
+        7
+      ],
+      [
+        "Standard Round",
+        5.714285714285714,
+        56
       ]
     ],
     "bestRatedRegions": [
       [
         "NY",
-        7.636363636363637,
-        11
+        6.464285714285714,
+        28
       ],
       [
         "MI",
         6.235294117647059,
         68
+      ],
+      [
+        "OR",
+        6.090909090909091,
+        11
       ]
     ],
-    "withAddress": 105645,
-    "addressPct": 62.614091652639814,
-    "withRating": 116,
-    "withPrice": 15590,
-    "withStyle": 20658,
-    "visitedOrGolden": 116,
-    "withAllFields": 116
+    "withAddress": 116094,
+    "addressPct": 64.62951622780159,
+    "withRating": 148,
+    "withPrice": 53464,
+    "withStyle": 41889,
+    "visitedOrGolden": 149,
+    "withAllFields": 146
   },
   "taco": {
-    "total": 52141,
+    "total": 52149,
     "distribution": [
       [
-        "Chicken",
-        8025
-      ],
-      [
         "Ground Beef",
-        7765
+        7766
       ],
       [
-        "Carne Asada",
-        903
+        "Chicken",
+        7592
       ],
       [
-        "Fish",
-        624
+        "Carnitas",
+        1254
       ],
       [
         "Pollo",
-        519
+        953
+      ],
+      [
+        "Carne Asada",
+        909
+      ],
+      [
+        "Fish",
+        626
       ],
       [
         "Shrimp",
         236
       ],
       [
-        "Carnitas",
-        210
-      ],
-      [
         "Al Pastor",
-        119
+        186
       ],
       [
         "Birria",
-        78
+        88
       ],
       [
         "Barbacoa",
         35
       ],
       [
+        "Veggie",
+        14
+      ],
+      [
         "Lengua",
-        6
+        7
       ],
       [
         "Cabeza",
         2
       ],
       [
+        "Quesabirria",
+        1
+      ],
+      [
         "Adobada",
         1
       ],
       [
-        "Quesabirria",
+        "Fried tacos",
+        1
+      ],
+      [
+        "steak tacos",
         1
       ]
     ],
@@ -335,7 +368,7 @@
       ],
       [
         "NY",
-        1403
+        1405
       ],
       [
         "MX",
@@ -385,7 +418,7 @@
       ],
       [
         "New York",
-        340
+        344
       ],
       [
         "Houston",
@@ -401,7 +434,7 @@
       ],
       [
         "San Diego",
-        248
+        249
       ],
       [
         "Portland",
@@ -415,7 +448,7 @@
       ],
       [
         "$$",
-        493
+        502
       ],
       [
         "$$$",
@@ -423,15 +456,14 @@
       ],
       [
         "$$$$",
-        2
+        3
       ]
     ],
     "byCountry": {
-      "MX": 5291,
-      "US": 14709,
-      "VE": 8387,
       "EC": 3836,
+      "VE": 8391,
       "SR": 1302,
+      "US": 14713,
       "CR": 484,
       "ES": 3800,
       "CL": 1665,
@@ -443,16 +475,16 @@
       "CH": 386,
       "BO": 615,
       "CA": 2424,
-      "SV": 288,
-      "UY": 156,
-      "GT": 19,
+      "MX": 5291,
       "IT": 218,
       "DE": 820,
+      "TH": 7,
       "FR": 1346,
       "CN": 47,
       "GB": 642,
-      "AT": 125,
       "BE": 92,
+      "AT": 125,
+      "SG": 43,
       "PL": 135,
       "PT": 164,
       "CZ": 127,
@@ -468,64 +500,65 @@
       "AR": 85,
       "BR": 18,
       "PY": 123,
+      "UY": 156,
       "CO": 117,
       "PE": 68,
+      "GT": 19,
+      "SV": 288,
       "TR": 1,
       "QA": 4,
       "BH": 6,
       "LB": 11,
       "AU": 27,
       "JP": 22,
-      "SG": 43,
-      "IN": 7,
+      "PH": 10,
       "ID": 5,
-      "KR": 4,
-      "TH": 7,
-      "PH": 10
+      "IN": 7,
+      "KR": 4
     },
-    "visited": 4443,
-    "unvisited": 47693,
-    "golden": 5,
-    "avgRating": 6.428571428571429,
-    "ratedCount": 35,
-    "topRatedCount": 5,
+    "visited": 4452,
+    "unvisited": 47688,
+    "golden": 9,
+    "avgRating": 6.458333333333333,
+    "ratedCount": 48,
+    "topRatedCount": 8,
     "ratingDistribution": [
       2,
-      3,
-      12,
-      13,
-      5
+      5,
+      16,
+      17,
+      8
     ],
     "bestRatedStyles": [
       [
         "Al Pastor",
-        7,
-        22
+        7.142857142857143,
+        28
       ],
       [
         "Carne Asada",
-        6.9,
-        10
+        6.944444444444445,
+        18
       ],
       [
         "Carnitas",
-        5.4,
-        5
+        5.571428571428571,
+        7
       ]
     ],
     "bestRatedRegions": [
       [
         "MI",
-        6.521739130434782,
-        23
+        6.4,
+        25
       ]
     ],
-    "withAddress": 42376,
-    "addressPct": 81.27193571277881,
-    "withRating": 35,
-    "withPrice": 8474,
-    "withStyle": 9280,
-    "visitedOrGolden": 4448,
-    "withAllFields": 28
+    "withAddress": 42384,
+    "addressPct": 81.27480872116436,
+    "withRating": 48,
+    "withPrice": 8484,
+    "withStyle": 10425,
+    "visitedOrGolden": 4461,
+    "withAllFields": 41
   }
 }
