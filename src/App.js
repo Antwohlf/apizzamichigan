@@ -205,6 +205,7 @@ const SEARCH_CACHE_TTL_MS = 2 * 60 * 1000
 const SEARCH_CACHE_MAX_ENTRIES = 32
 const LIFECYCLE_SEARCH_TERMS = new Set(['closed', 'historical', 'replaced', 'demolished'])
 const searchCache = new Map()
+const EMPTY_SEARCH_PLACES = []
 
 const readSearchCache = key => {
   const entry = searchCache.get(key)
@@ -1454,10 +1455,7 @@ function SiteContainer({ themeKey }) {
 
   // Search and Near Me state
   const [searchQuery, setSearchQuery] = useState(initialPublicQuery.query)
-  const [searchPlaces, setSearchPlaces] = useState([])
-  const [searchLoading, setSearchLoading] = useState(false)
-  const [searchError, setSearchError] = useState(null)
-  const [searchNotice, setSearchNotice] = useState(null)
+  const [searchResult, setSearchResult] = useState(null)
   const [searchRetryToken, setSearchRetryToken] = useState(0)
   const [showAllMarkets, setShowAllMarkets] = useState(initialPublicQuery.showAllMarkets)
   const searchRequestIdRef = React.useRef(0)
@@ -1919,81 +1917,85 @@ function SiteContainer({ themeKey }) {
     allLoadedPlacesRef.current = allLoadedPlaces
   }, [allLoadedPlaces])
 
+  // Give each query/scope/retry its own result identity. A valid query is
+  // pending from its first render (including the debounce), not just after
+  // the network request starts. Previous results and errors never masquerade
+  // as the new query's outcome, even on quick A → B → A changes.
+  const searchRequest = useMemo(() => ({
+    query: searchQuery,
+    lookupTerms: remoteSearchTerms(searchQuery),
+    table: entityTable,
+    entityType: entity.entity,
+    defaultPlaceType: entity.defaultPlaceType,
+    scopeKey: showAllMarkets ? 'all' : publicScopeStates.join(','),
+    scopeStates: showAllMarkets ? [] : publicScopeStates,
+    retryToken: searchRetryToken,
+    themeKey,
+  }), [searchQuery, searchRetryToken, themeKey, entity.entity, entity.defaultPlaceType, entityTable, showAllMarkets, publicScopeStates])
+  const currentSearchResult = searchResult?.request === searchRequest ? searchResult : null
+  const searchLoading = searchRequest.lookupTerms.length > 0 && currentSearchResult === null
+  const searchPlaces = currentSearchResult?.places ?? EMPTY_SEARCH_PLACES
+  const searchError = currentSearchResult?.error ?? null
+  const searchNotice = currentSearchResult?.notice ?? null
+
   useEffect(() => {
     let isMounted = true
     const requestId = searchRequestIdRef.current + 1
     searchRequestIdRef.current = requestId
     const isCurrentRequest = () => isMounted && searchRequestIdRef.current === requestId
-    const lookupTerms = remoteSearchTerms(searchQuery)
+    const { query, lookupTerms, table, entityType, defaultPlaceType, scopeKey, scopeStates } = searchRequest
 
     if (!lookupTerms.length) {
-      setSearchPlaces([])
-      setSearchError(null)
-      setSearchNotice(null)
-      setSearchLoading(false)
+      setSearchResult(null)
       return () => {
         isMounted = false
       }
     }
 
-    async function loadSearchPlaces() {
-      setSearchLoading(true)
-      setSearchError(null)
-      setSearchNotice(null)
-      setSearchPlaces([])
-      const table = entityTable
-      const defaultPlaceType = entity.defaultPlaceType
+    function publishResult(places, error = null, notice = null) {
+      if (isCurrentRequest()) setSearchResult({ request: searchRequest, places, error, notice })
+    }
 
+    async function loadSearchPlaces() {
       try {
-      const scopeKey = showAllMarkets ? 'all' : publicScopeStates.join(',')
-      const cacheKey = `${table}|${scopeKey}|${normalizeSearchText(searchQuery)}|${lookupTerms.join('|')}`
-      const cachedRows = readSearchCache(cacheKey)
-      const rows = cachedRows || await fetchPlacesForSearch(
-        table,
-        lookupTerms,
-        searchQuery,
-        showAllMarkets ? [] : publicScopeStates
-      )
+        const cacheKey = `${table}|${scopeKey}|${normalizeSearchText(query)}|${lookupTerms.join('|')}`
+        const cachedRows = readSearchCache(cacheKey)
+        const rows = cachedRows || await fetchPlacesForSearch(table, lookupTerms, query, scopeStates)
         if (!cachedRows) writeSearchCache(cacheKey, rows)
         if (!isCurrentRequest()) return
 
         // Rank and cap before loading photo metadata. Broad searches such as
         // "pizza" can otherwise turn one keystroke into hundreds of photo
         // requests before the map has anything useful to render.
-        const rankedRows = rankSearchRows(rows, searchQuery)
+        const rankedRows = rankSearchRows(rows, query)
           .slice(0, SEARCH_RESULT_LIMIT)
 
         // A photo lookup must not delay usable search results on a phone.
-        setSearchPlaces(normalizePlaceData(rankedRows, {}, defaultPlaceType))
-        setSearchLoading(false)
+        publishResult(normalizePlaceData(rankedRows, {}, defaultPlaceType))
 
         let photoMap = {}
         const placeIds = rankedRows.slice(0, SEARCH_PHOTO_LIMIT).map(p => p.id).filter(Boolean)
         if (placeIds.length) {
           try {
-            photoMap = await fetchPhotoMap(placeIds, entity.entity)
+            photoMap = await fetchPhotoMap(placeIds, entityType)
           } catch (err) {
             console.warn('[App] Search photo fetch failed:', err)
           }
         }
 
         if (!isCurrentRequest()) return
-        setSearchPlaces(normalizePlaceData(rankedRows, photoMap, defaultPlaceType))
+        publishResult(normalizePlaceData(rankedRows, photoMap, defaultPlaceType))
       } catch (err) {
         if (!isCurrentRequest()) return
-        const fallbackRows = rankSearchRows(allLoadedPlacesRef.current, searchQuery)
+        const fallbackRows = rankSearchRows(allLoadedPlacesRef.current, query)
           .slice(0, SEARCH_RESULT_LIMIT)
         if (fallbackRows.length) {
-          setSearchPlaces(normalizePlaceData(fallbackRows, {}, defaultPlaceType))
-          setSearchNotice('Search is temporarily unavailable. Showing places already loaded on the map.')
-          setSearchError(null)
+          publishResult(normalizePlaceData(fallbackRows, {}, defaultPlaceType), null,
+            'Search is temporarily unavailable. Showing places already loaded on the map.')
         } else {
-          setSearchPlaces([])
-          setSearchError(err)
+          publishResult(EMPTY_SEARCH_PLACES, err)
         }
         console.warn('[App] Search lookup failed:', err)
-      } finally {
-        if (isCurrentRequest()) setSearchLoading(false)
       }
     }
 
@@ -2002,7 +2004,7 @@ function SiteContainer({ themeKey }) {
       isMounted = false
       window.clearTimeout(debounceTimer)
     }
-  }, [searchQuery, searchRetryToken, themeKey, entity.entity, entity.defaultPlaceType, entityTable, normalizePlaceData, showAllMarkets, publicScopeStates])
+  }, [searchRequest, normalizePlaceData])
 
   // Handle Near Me toggle
   const handleNearMeToggle = useCallback(() => {

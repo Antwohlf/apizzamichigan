@@ -139,22 +139,13 @@ export const searchResultReason = (place, query = '') => {
   return ''
 }
 
-// Debounced search bar component
+// The App debounces the actual lookup; the input publishes its query immediately.
 function SearchBar({ value, onChange, onKeyDown, onFocus, resultsId, activeDescendantId, expanded }) {
   const [localValue, setLocalValue] = useState(value || '')
 
   useEffect(() => {
     setLocalValue(value || '')
   }, [value])
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (localValue !== value) {
-        onChange(localValue)
-      }
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [localValue, onChange, value])
 
   return (
     <div className="map-search-bar">
@@ -164,7 +155,10 @@ function SearchBar({ value, onChange, onKeyDown, onFocus, resultsId, activeDesce
         role="combobox"
         placeholder="Search places..."
         value={localValue}
-        onChange={e => setLocalValue(e.target.value)}
+        onChange={e => {
+          setLocalValue(e.target.value)
+          onChange(e.target.value)
+        }}
         onFocus={onFocus}
         onKeyDown={event => {
           if (event.nativeEvent.isComposing) return
@@ -367,7 +361,8 @@ export function MapControls({
             <span>
               {searchLoading
                 ? 'Searching places'
-                : `${searchResultLimitReached ? `${filteredPlaces.length}+` : filteredPlaces.length} ${filteredPlaces.length === 1 ? 'place' : 'places'} found${filteredPlaces.length > visibleResults.length ? ` · showing ${visibleResults.length}` : ''}`}
+                : searchError ? 'Search unavailable'
+                  : `${searchResultLimitReached ? `${filteredPlaces.length}+` : filteredPlaces.length} ${filteredPlaces.length === 1 ? 'place' : 'places'} found${filteredPlaces.length > visibleResults.length ? ` · showing ${visibleResults.length}` : ''}`}
             </span>
             <button
               type="button"
